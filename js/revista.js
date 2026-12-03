@@ -104,19 +104,68 @@
   }
 
   livro.on('flip', function (e) { atualizar(e.data); });
-  livro.on('changeOrientation', function () { atualizar(livro.getCurrentPageIndex()); });
-  // Virar página. Na vista vertical (uma página por vez) não há animação: a página que vira sairia da tela
+  livro.on('changeOrientation', function () { sincronizarVista(); atualizar(livro.getCurrentPageIndex()); });
+  // ---- Vista vertical (uma página por vez, sem animação) ----
+  // Duas imagens empilhadas, sempre visíveis: a página nova é carregada, decodificada e PINTADA por baixo
+  // da atual, e só então sobe para a frente. Assim nunca aparece o fundo branco entre uma página e outra
+  // (com o leitor escondendo/mostrando as páginas por display:none, alguns navegadores móveis piscam).
+  var vertical = document.createElement('div');
+  vertical.className = 'revista__retrato';
+  vertical.hidden = true;
+  var camadas = [0, 1].map(function () {
+    var c = document.createElement('img');
+    c.className = 'revista__retrato-img';
+    c.draggable = false;
+    c.decoding = 'async';
+    c.alt = '';
+    vertical.appendChild(c);
+    return c;
+  });
+  livroEl.parentNode.appendChild(vertical);
+  var frente = 0;          // camada que está na frente
+  var corrente = 0;        // página mostrada (ou a caminho de ser mostrada)
+  var ficha = 0;           // só a última virada pedida vale
+
+  function ehRetrato() { return livro.getOrientation() === 'portrait'; }
+
+  function mostrarVertical(alvo, aoTerminar) {
+    var minha = ++ficha;
+    var atras = camadas[1 - frente];
+    var src = arquivo(alvo);
+    if (atras.getAttribute('src') !== src) atras.src = src;
+    atras.alt = 'Página ' + (alvo + 1);
+    var pronta = atras.decode ? atras.decode() : Promise.resolve();
+    pronta.catch(function () {}).then(function () {
+      // dois quadros: garante que a imagem já foi pintada por baixo da atual
+      return new Promise(function (ok) { requestAnimationFrame(function () { requestAnimationFrame(ok); }); });
+    }).then(function () {
+      if (minha !== ficha) return;
+      camadas[frente].classList.remove('is-frente');
+      atras.classList.add('is-frente');
+      frente = 1 - frente;
+      if (aoTerminar) aoTerminar();
+    });
+  }
+
+  function sincronizarVista() {
+    var retrato = ehRetrato();
+    vertical.hidden = !retrato;
+    livroEl.parentNode.classList.toggle('is-retrato', retrato);
+    if (retrato) {
+      corrente = livro.getCurrentPageIndex();
+      mostrarVertical(corrente);
+    }
+  }
+
+  // Virar página. Na vista vertical não há animação: a página que vira sairia da tela
   function virar(dir) {
-    if (livro.getOrientation() === 'portrait') {
-      var prev = livro.getCurrentPageIndex() + dir;
-      if (prev < 0 || prev >= TOTAL) return;
-      // Espera a imagem da página nova estar decodificada: sem isso o fundo branco aparece por um instante
-      var im = paginas[prev];
-      if (im.dataset.src) { im.src = im.dataset.src; delete im.dataset.src; }
-      (im.decode ? im.decode() : Promise.resolve()).catch(function () {}).then(function () {
-        var alvo = livro.getCurrentPageIndex() + dir;
-        if (alvo < 0 || alvo >= TOTAL) return;
-        livro.turnToPage(alvo);
+    if (ehRetrato()) {
+      var alvo = corrente + dir;
+      if (alvo < 0 || alvo >= TOTAL) return;
+      corrente = alvo;
+      carregarPerto(alvo);
+      mostrarVertical(alvo, function () {
+        livro.turnToPage(alvo);   // o leitor (escondido) acompanha, para a troca de vista continuar na mesma página
         atualizar(alvo);
       });
     } else if (dir > 0) {
@@ -163,4 +212,5 @@
   }
 
   atualizar(0);
+  sincronizarVista();
 })();

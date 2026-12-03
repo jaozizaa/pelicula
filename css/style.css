@@ -471,6 +471,7 @@ img { color: transparent; }
   width: calc(1240 * var(--u));
 }
 #livro { margin: 0 auto; }
+.revista__livro { position: relative; }
 /* Borda e sombra da revista: as páginas brancas somem no fundo branco sem isso.
    drop-shadow acompanha o formato real das páginas (só a capa, a página dupla, a página virando).
    1ª camada = fio de borda (~1 px); 2ª e 3ª = sombra curta + difusa, discreta como papel sobre a mesa. */
@@ -1189,3 +1190,33 @@ html.intro-header .topo__nav li:nth-child(5) { transition-delay: .5s; }
 
 /* [hidden] perde para display:flex: sem isto a linha do tempo ficava atrás do livreto */
 .anexo-vista__rolagem[hidden] { display: none; }
+
+/* Vista vertical da revista (uma página por vez): duas imagens empilhadas que trocam sem piscar */
+.revista__livro.is-retrato #livro { visibility: hidden; }
+.revista__retrato {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  filter:
+    drop-shadow(0 0 .7px rgb(0 0 0 / .55))
+    drop-shadow(0 1px 2px rgb(0 0 0 / .16))
+    drop-shadow(0 8px 18px rgb(0 0 0 / .21));
+}
+.revista__retrato[hidden] { display: none; }
+.revista__retrato-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 1;
+  user-select: none;
+  pointer-events: none;
+}
+.revista__retrato-img.is-frente { z-index: 2; }
+@supports (-moz-appearance: none) {
+  .revista__retrato {
+    filter: none;
+    box-shadow: 0 0 0 .7px rgb(0 0 0 / .5), 0 1px 2px rgb(0 0 0 / .16), 0 8px 18px rgb(0 0 0 / .21);
+  }
+}
