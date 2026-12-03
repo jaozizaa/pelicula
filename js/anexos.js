@@ -124,36 +124,59 @@
     btnProx.disabled = i >= n - 1;
   }
 
-  function iniciarLivreto(anexo) {
+  // Tamanho do livreto em pixels: duas páginas lado a lado (uma só no celular), cabendo na tela
+  function medidasLivreto(anexo) {
+    var vw = vista.clientWidth, vh = vista.clientHeight;
+    var prop = anexo.larg / anexo.alt;
+    var estreito = vw <= 640;
+    var h = Math.min(vh - 150, estreito ? (vw * 0.88) / prop : (vw * 0.94) / (2 * prop));
+    h = Math.max(h, 220);
+    var w = h * prop;
+    return { pagH: Math.round(h), pagW: Math.round(w), caixaW: Math.round(estreito ? w : 2 * w) };
+  }
+
+  function iniciarLivreto(anexo, indice) {
     if (!window.St || !window.St.PageFlip) return;
-    if (!folhear) {
-      for (var i = 0; i < anexo.paginas; i++) {
-        var pg = document.createElement('div');
-        pg.className = 'anexo-livreto__pagina';
-        if (i === 0 || i === anexo.paginas - 1) pg.setAttribute('data-density', 'hard');
-        var im = document.createElement('img');
-        im.alt = 'Página ' + (i + 1) + ' do livreto';
-        im.draggable = false;
-        im.src = anexo.arquivo(i);
-        pg.appendChild(im);
-        livroEl.appendChild(pg);
-      }
-      folhear = new St.PageFlip(livroEl, {
-        width: anexo.larg, height: anexo.alt, size: 'stretch',
-        minWidth: 300, maxWidth: 1400, minHeight: 340, maxHeight: 2000,
-        showCover: true, usePortrait: true, autoSize: true,
-        maxShadowOpacity: 0.3, flippingTime: 720,
-        useMouseEvents: true, showPageCorners: false, mobileScrollSupport: false
-      });
-      folhear.loadFromHTML(livroEl.querySelectorAll('.anexo-livreto__pagina'));
-      folhear.on('flip', atualizarSetas);
-      folhear.on('changeOrientation', atualizarSetas);
-    } else {
-      folhear.turnToPage(0);
-      folhear.update();
+    if (folhear) { try { folhear.destroy(); } catch (e) {} folhear = null; }
+    // Livro novo a cada abertura (e a cada mudança de tamanho da tela), no tamanho certo
+    var novo = document.createElement('div');
+    novo.className = 'anexo-vista__livro';
+    if (livroEl.parentNode) livroEl.parentNode.replaceChild(novo, livroEl); else caixaLivreto.appendChild(novo);
+    livroEl = novo;
+    var m = medidasLivreto(anexo);
+    caixaLivreto.style.width = m.caixaW + 'px';
+    caixaLivreto.style.height = m.pagH + 'px';
+    for (var i = 0; i < anexo.paginas; i++) {
+      var pg = document.createElement('div');
+      pg.className = 'anexo-livreto__pagina';
+      if (i === 0 || i === anexo.paginas - 1) pg.setAttribute('data-density', 'hard');
+      var im = document.createElement('img');
+      im.alt = 'Página ' + (i + 1) + ' do livreto';
+      im.draggable = false;
+      im.src = anexo.arquivo(i);
+      pg.appendChild(im);
+      livroEl.appendChild(pg);
     }
+    folhear = new St.PageFlip(livroEl, {
+      width: m.pagW, height: m.pagH, size: 'fixed', autoSize: false,
+      showCover: true, usePortrait: true,
+      maxShadowOpacity: 0.3, flippingTime: 720,
+      useMouseEvents: true, showPageCorners: false, mobileScrollSupport: false
+    });
+    folhear.loadFromHTML(livroEl.querySelectorAll('.anexo-livreto__pagina'));
+    folhear.on('flip', atualizarSetas);
+    folhear.on('changeOrientation', atualizarSetas);
+    if (indice) folhear.turnToPage(indice);
     atualizarSetas();
   }
+  var tempoResize = null;
+  window.addEventListener('resize', function () {
+    if (!aberto || aberto.tipo !== 'livreto') return;
+    clearTimeout(tempoResize);
+    tempoResize = setTimeout(function () {
+      iniciarLivreto(aberto, folhear ? folhear.getCurrentPageIndex() : 0);
+    }, 250);
+  });
   btnAnt.addEventListener('click', function () { if (folhear) folhear.flipPrev(); });
   btnProx.addEventListener('click', function () { if (folhear) folhear.flipNext(); });
 

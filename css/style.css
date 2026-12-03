@@ -1171,9 +1171,7 @@ html.intro-header .topo__nav li:nth-child(5) { transition-delay: .5s; }
 
 /* Livreto folheável em foco */
 .anexo-vista__livreto {
-  --prop: 1.4088;                                  /* duas páginas A6 lado a lado */
-  width: min(94vw, calc((100vh - 150px) * var(--prop)));
-  aspect-ratio: 1.4088;
+  /* largura e altura vêm do JS (js/anexos.js), conforme a tela */
 }
 .anexo-vista__livreto[hidden] { display: none; }
 .anexo-vista__livro { width: 100%; height: 100%; }
@@ -1190,7 +1188,3 @@ html.intro-header .topo__nav li:nth-child(5) { transition-delay: .5s; }
 .anexo-vista.is-tira .anexo-vista__ant,
 .anexo-vista.is-tira .anexo-vista__prox { display: none; }
 .anexo-vista__botao:disabled { cursor: default; opacity: .35; }
-@media (max-width: 640px) {
-  /* celular: uma página por vez */
-  .anexo-vista__livreto { width: min(88vw, calc((100vh - 170px) * .7044)); aspect-ratio: .7044; }
-}
