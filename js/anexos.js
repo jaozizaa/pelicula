@@ -131,8 +131,9 @@
     var estreito = vw <= 640;
     var h = Math.min(vh - 150, estreito ? (vw * 0.88) / prop : (vw * 0.94) / (2 * prop));
     h = Math.max(h, 220);
-    var w = h * prop;
-    return { pagH: Math.round(h), pagW: Math.round(w), caixaW: Math.round(estreito ? w : 2 * w) };
+    var w = Math.floor(h * prop);
+    // duas páginas: a caixa tem alguns pixels a mais, senão o leitor cai no modo de uma página só
+    return { pagH: Math.round(h), pagW: w, caixaW: estreito ? w : 2 * w + 6 };
   }
 
   function iniciarLivreto(anexo, indice) {
