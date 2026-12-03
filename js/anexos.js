@@ -8,15 +8,27 @@
   // x, y e largura são % da página (papel quadrado de 15 × 15 cm numa página de 22 × 20 cm).
   var ANEXOS = [
     {
+      tipo: 'tira',               // papel dobrado em sanfona: abre inteiro, com zoom
       pagina: 27,
       nome: 'Anexo 1: linha do tempo dos cinemas de rua de Belo Horizonte',
       imagem: 'img/anexos/anexo-1.webp?v=1',
       proporcao: 4016 / 1004,
       x: 14, y: 11, largura: 68.2
+    },
+    {
+      tipo: 'livreto',           // livreto de 22 páginas dentro de um envelope azul: abre folheável
+      pagina: 47,                // página 45 impressa (a 47ª contando a capa)
+      nome: 'Anexo 2: livreto Memória Gráfica',
+      paginas: 22,
+      arquivo: function (i) { return 'img/anexos/livreto-2/' + String(i + 1).padStart(2, '0') + '.jpg?v=1'; },
+      larg: 641, alt: 910,        // proporção de cada página (A6: 7,4 × 10,5 cm)
+      x: 19.9, y: 10.9, largura: 34.6, altura: 74.2
     }
   ];
 
   var ICONE_FECHAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>';
+  var ICONE_ANT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5.5M11 5.5 4.5 12l6.5 6.5"/></svg>';
+  var ICONE_PROX = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13.5M13 5.5l6.5 6.5-6.5 6.5"/></svg>';
   var ICONE_MAIS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15zM16 16l5 5M7.5 10.5h6M10.5 7.5v6"/></svg>';
   var ICONE_MENOS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15zM16 16l5 5M7.5 10.5h6"/></svg>';
 
@@ -30,7 +42,10 @@
     '<div class="anexo-vista__rolagem" tabindex="-1">' +
       '<div class="anexo-vista__papel"><img class="anexo-vista__img" alt="" draggable="false"></div>' +
     '</div>' +
+    '<div class="anexo-vista__livreto" hidden><div class="anexo-vista__livro"></div></div>' +
     '<div class="anexo-vista__barra">' +
+      '<button type="button" class="anexo-vista__botao anexo-vista__ant" aria-label="Página anterior">' + ICONE_ANT + '</button>' +
+      '<button type="button" class="anexo-vista__botao anexo-vista__prox" aria-label="Próxima página">' + ICONE_PROX + '</button>' +
       '<button type="button" class="anexo-vista__botao anexo-vista__zoom" aria-label="Ampliar">' + ICONE_MAIS + '</button>' +
       '<button type="button" class="anexo-vista__botao anexo-vista__fechar" aria-label="Fechar anexo">' + ICONE_FECHAR + '</button>' +
     '</div>';
@@ -39,6 +54,11 @@
   var rolagem = vista.querySelector('.anexo-vista__rolagem');
   var papel = vista.querySelector('.anexo-vista__papel');
   var img = vista.querySelector('.anexo-vista__img');
+  var caixaLivreto = vista.querySelector('.anexo-vista__livreto');
+  var livroEl = vista.querySelector('.anexo-vista__livro');
+  var btnAnt = vista.querySelector('.anexo-vista__ant');
+  var btnProx = vista.querySelector('.anexo-vista__prox');
+  var folhear = null;       // leitor do livreto (criado na primeira abertura)
   var btnZoom = vista.querySelector('.anexo-vista__zoom');
   var btnFechar = vista.querySelector('.anexo-vista__fechar');
   var aberto = null;        // anexo aberto
@@ -47,13 +67,13 @@
   var fechando = null;
 
   function pre(anexo) {
-    if (anexo._pre) return;
+    if (anexo._pre || anexo.tipo === 'livreto') return;
     anexo._pre = new Image();
     anexo._pre.src = anexo.imagem;
   }
 
   function ajustar() {
-    if (!aberto) return;
+    if (!aberto || aberto.tipo === 'livreto') return;
     var vw = vista.clientWidth, vh = vista.clientHeight;
     var p = aberto.proporcao;
     var fitL = Math.min(vw * 0.94, (vh - 150) * p);   // cabe inteiro na tela
@@ -73,19 +93,69 @@
     clearTimeout(fechando);
     aberto = anexo;
     origem = botao;
-    img.src = anexo.imagem;
-    img.alt = anexo.nome;
+    var livreto = anexo.tipo === 'livreto';
+    vista.classList.toggle('is-livreto', livreto);
+    vista.classList.toggle('is-tira', !livreto);
+    rolagem.hidden = livreto;
+    caixaLivreto.hidden = !livreto;
     vista.setAttribute('aria-label', anexo.nome);
     vista.hidden = false;
-    // Telas estreitas: o anexo inteiro ficaria miúdo, então abre ampliado
-    ampliado = (vista.clientWidth * 0.94) / anexo.proporcao < 230;
-    ajustar();
-    rolagem.scrollLeft = 0;
+    if (livreto) {
+      iniciarLivreto(anexo);
+    } else {
+      img.src = anexo.imagem;
+      img.alt = anexo.nome;
+      // Telas estreitas: o anexo inteiro ficaria miúdo, então abre ampliado
+      ampliado = (vista.clientWidth * 0.94) / anexo.proporcao < 230;
+      ajustar();
+      rolagem.scrollLeft = 0;
+    }
     void vista.offsetWidth;                       // reinicia a animação
     vista.classList.add('is-aberto');
     secao.classList.add('anexo-aberto');
     btnFechar.focus({ preventScroll: true });
   }
+
+  // ---------- Livreto folheável ----------
+  function atualizarSetas() {
+    if (!folhear) return;
+    var i = folhear.getCurrentPageIndex(), n = folhear.getPageCount();
+    btnAnt.disabled = i <= 0;
+    btnProx.disabled = i >= n - 1;
+  }
+
+  function iniciarLivreto(anexo) {
+    if (!window.St || !window.St.PageFlip) return;
+    if (!folhear) {
+      for (var i = 0; i < anexo.paginas; i++) {
+        var pg = document.createElement('div');
+        pg.className = 'anexo-livreto__pagina';
+        if (i === 0 || i === anexo.paginas - 1) pg.setAttribute('data-density', 'hard');
+        var im = document.createElement('img');
+        im.alt = 'Página ' + (i + 1) + ' do livreto';
+        im.draggable = false;
+        im.src = anexo.arquivo(i);
+        pg.appendChild(im);
+        livroEl.appendChild(pg);
+      }
+      folhear = new St.PageFlip(livroEl, {
+        width: anexo.larg, height: anexo.alt, size: 'stretch',
+        minWidth: 300, maxWidth: 1400, minHeight: 340, maxHeight: 2000,
+        showCover: true, usePortrait: true, autoSize: true,
+        maxShadowOpacity: 0.3, flippingTime: 720,
+        useMouseEvents: true, showPageCorners: false, mobileScrollSupport: false
+      });
+      folhear.loadFromHTML(livroEl.querySelectorAll('.anexo-livreto__pagina'));
+      folhear.on('flip', atualizarSetas);
+      folhear.on('changeOrientation', atualizarSetas);
+    } else {
+      folhear.turnToPage(0);
+      folhear.update();
+    }
+    atualizarSetas();
+  }
+  btnAnt.addEventListener('click', function () { if (folhear) folhear.flipPrev(); });
+  btnProx.addEventListener('click', function () { if (folhear) folhear.flipNext(); });
 
   function fechar() {
     if (!aberto) return;
@@ -102,6 +172,7 @@
   // Clique fora do papel fecha; clique no papel alterna ajustado/ampliado
   vista.addEventListener('click', function (e) {
     if (e.target.closest('.anexo-vista__barra')) return;
+    if (aberto && aberto.tipo === 'livreto') { if (e.target === vista) fechar(); return; }
     if (e.target === img && !btnZoom.hidden) { if (!arrasto.moveu) { ampliado = !ampliado; ajustar(); } return; }
     if (e.target === img) return;
     if (!arrasto.moveu) fechar();
@@ -130,6 +201,7 @@
   });
   // A roda do mouse rola o anexo para o lado (a página atrás não se mexe)
   vista.addEventListener('wheel', function (e) {
+    if (aberto && aberto.tipo === 'livreto') return;
     e.preventDefault();
     if (!ampliado) return;
     rolagem.scrollLeft += Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
@@ -141,10 +213,13 @@
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fechar(); return; }
     if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
       e.stopImmediatePropagation();
-      if (ampliado) { e.preventDefault(); rolagem.scrollLeft += (e.key === 'ArrowRight' ? 1 : -1) * 160; }
+      if (aberto.tipo === 'livreto') {
+        e.preventDefault();
+        if (folhear) { if (e.key === 'ArrowRight') folhear.flipNext(); else folhear.flipPrev(); }
+      } else if (ampliado) { e.preventDefault(); rolagem.scrollLeft += (e.key === 'ArrowRight' ? 1 : -1) * 160; }
     }
     if (e.key === 'Tab') {                      // foco preso nos dois botões
-      var lista = [btnZoom, btnFechar].filter(function (b) { return !b.hidden; });
+      var lista = [btnAnt, btnProx, btnZoom, btnFechar].filter(function (b) { return b.offsetParent !== null && !b.disabled; });
       var i = lista.indexOf(document.activeElement);
       e.preventDefault();
       lista[(i + (e.shiftKey ? lista.length - 1 : 1)) % lista.length].focus();
@@ -160,13 +235,16 @@
       if (!pg) return;
       var b = document.createElement('button');
       b.type = 'button';
-      b.className = 'anexo';
+      b.className = 'anexo anexo--' + anexo.tipo;
       b.setAttribute('aria-haspopup', 'dialog');
       b.setAttribute('aria-label', 'Abrir ' + anexo.nome.charAt(0).toLowerCase() + anexo.nome.slice(1));
       b.style.left = anexo.x + '%';
       b.style.top = anexo.y + '%';
       b.style.width = anexo.largura + '%';
-      b.innerHTML = '<span class="anexo__folhas"></span><span class="anexo__capa"></span>';
+      if (anexo.altura) b.style.height = anexo.altura + '%';
+      b.innerHTML = anexo.tipo === 'livreto'
+        ? '<span class="anexo__livreto"></span><span class="anexo__envelope"></span>'
+        : '<span class="anexo__folhas"></span><span class="anexo__capa"></span>';
       b.addEventListener('pointerenter', function () { pre(anexo); });
       b.addEventListener('focus', function () { pre(anexo); });
       b.addEventListener('click', function () { abrir(anexo, b); });
