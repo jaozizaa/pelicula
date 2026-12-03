@@ -100,8 +100,21 @@
 
   livro.on('flip', function (e) { atualizar(e.data); });
   livro.on('changeOrientation', function () { atualizar(livro.getCurrentPageIndex()); });
-  anterior.addEventListener('click', function () { livro.flipPrev(); });
-  proxima.addEventListener('click', function () { livro.flipNext(); });
+  // Virar página. Na vista vertical (uma página por vez) não há animação: a página que vira sairia da tela
+  function virar(dir) {
+    if (livro.getOrientation() === 'portrait') {
+      var alvo = livro.getCurrentPageIndex() + dir;
+      if (alvo < 0 || alvo >= TOTAL) return;
+      livro.turnToPage(alvo);
+      atualizar(alvo);
+    } else if (dir > 0) {
+      livro.flipNext();
+    } else {
+      livro.flipPrev();
+    }
+  }
+  anterior.addEventListener('click', function () { virar(-1); });
+  proxima.addEventListener('click', function () { virar(1); });
 
   // Clicar na revista dá foco a ela (o leitor de páginas pode cancelar o foco padrão do clique)
   var palco = secao.querySelector('.revista__palco');
@@ -115,8 +128,8 @@
     // Só com o foco na revista (clicou nela ou chegou pelo Tab): no mapa e em campos as setas são deles
     var foco = document.activeElement;
     if (!foco || !secao.contains(foco)) return;
-    if (e.key === 'ArrowRight') livro.flipNext();
-    if (e.key === 'ArrowLeft') livro.flipPrev();
+    if (e.key === 'ArrowRight') virar(1);
+    if (e.key === 'ArrowLeft') virar(-1);
   });
 
   // Tela cheia

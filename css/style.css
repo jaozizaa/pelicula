@@ -925,7 +925,7 @@ html.intro-header .topo__nav li:nth-child(5) { transition-delay: .5s; }
   .mapa__lista li, .mapa__lista li:first-child { line-height: 1.1; }
   .mapa[data-seculo="xx"] .mapa__lista { height: 300px; gap: 0; margin-right: 0; padding-bottom: 52px; padding-left: 36px; }
   .mapa__cinema { min-height: 44px; }
-  .mapa__lista { gap: 0; height: 300px; }
+  .mapa__lista { gap: 0; height: auto; }
   .mapa__seculos { flex-direction: row; gap: 16px; }
     .mapa__mapa { aspect-ratio: 1 / 1; }
 

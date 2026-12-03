@@ -6,7 +6,7 @@
   var titulo = document.getElementById('mapa-titulo');
   var botoes = secao.querySelectorAll('.botao-seculo');
 
-  var ROTULOS = { xx: 'Séc. XX', xxi: 'Séc. XXI' };
+  var ROTULOS = { xx: 'Séc. XX', xxi: '2026' };
 
   var lateral = secao.querySelector('.mapa__lateral');
   var lista = secao.querySelector('.mapa__lista');

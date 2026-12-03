@@ -161,7 +161,7 @@
       width: m.pagW, height: m.pagH, size: 'fixed', autoSize: false,
       showCover: true, usePortrait: true,
       maxShadowOpacity: 0.3, flippingTime: 720,
-      useMouseEvents: true, showPageCorners: false, mobileScrollSupport: false
+      useMouseEvents: false, showPageCorners: false, mobileScrollSupport: false
     });
     folhear.loadFromHTML(livroEl.querySelectorAll('.anexo-livreto__pagina'));
     folhear.on('flip', atualizarSetas);
@@ -177,8 +177,22 @@
       iniciarLivreto(aberto, folhear ? folhear.getCurrentPageIndex() : 0);
     }, 250);
   });
-  btnAnt.addEventListener('click', function () { if (folhear) folhear.flipPrev(); });
-  btnProx.addEventListener('click', function () { if (folhear) folhear.flipNext(); });
+  // Vista vertical (uma página por vez): sem animação de virar, a página sairia da tela
+  function virarLivreto(dir) {
+    if (!folhear) return;
+    if (folhear.getOrientation() === 'portrait') {
+      var alvo = folhear.getCurrentPageIndex() + dir;
+      if (alvo < 0 || alvo >= folhear.getPageCount()) return;
+      folhear.turnToPage(alvo);
+      atualizarSetas();
+    } else if (dir > 0) {
+      folhear.flipNext();
+    } else {
+      folhear.flipPrev();
+    }
+  }
+  btnAnt.addEventListener('click', function () { virarLivreto(-1); });
+  btnProx.addEventListener('click', function () { virarLivreto(1); });
 
   function fechar() {
     if (!aberto) return;
@@ -238,7 +252,7 @@
       e.stopImmediatePropagation();
       if (aberto.tipo === 'livreto') {
         e.preventDefault();
-        if (folhear) { if (e.key === 'ArrowRight') folhear.flipNext(); else folhear.flipPrev(); }
+        virarLivreto(e.key === 'ArrowRight' ? 1 : -1);
       } else if (ampliado) { e.preventDefault(); rolagem.scrollLeft += (e.key === 'ArrowRight' ? 1 : -1) * 160; }
     }
     if (e.key === 'Tab') {                      // foco preso nos dois botões
