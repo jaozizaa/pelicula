@@ -901,9 +901,9 @@ html.intro-header .topo__nav li:nth-child(5) { transition-delay: .5s; }
 
   .topo { height: auto; padding: 16px 20px 12px; display: flex; flex-direction: column; gap: 10px; }
   .topo__logo { position: static; width: 104px; }
-  .topo__nav ul { position: static; display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 0 14px; }
+  .topo__nav ul { position: static; display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 0 clamp(2px, 1vw, 8px); }
   .topo__nav li { position: static; }
-  .topo__nav a { font-size: 15px; padding: 12px 0; }
+  .topo__nav a { font-size: clamp(11.5px, 3.3vw, 15px); min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; }
   .hero__legenda { left: auto; right: 0; top: auto; bottom: 16px; width: auto; height: auto; padding: 10px 16px; font-size: 15px; }
 
   .hero { height: 62vw; }
@@ -963,6 +963,7 @@ html.intro-header .topo__nav li:nth-child(5) { transition-delay: .5s; }
   .sobre__cabecalho { flex-wrap: wrap; }
   .sobre__cabecalho .titulo { white-space: normal; font-size: clamp(32px, 11vw, 44px); }
   .hero__pausa { left: 12px; bottom: 12px; }
+  .autores__copy a { display: inline-flex; align-items: center; min-height: 44px; }
 }
 
 /* Palco da revista: recebe o foco ao clicar; as setas do teclado só viram a página com ele em foco */
