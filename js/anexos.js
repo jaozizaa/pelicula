@@ -1,0 +1,186 @@
+// Anexos da revista: papéis colados nas páginas, como no livro impresso.
+// Passar o mouse puxa o papel um pouco para o lado; clicar abre o anexo em foco, com a revista desfocada atrás.
+(function () {
+  var secao = document.getElementById('revista');
+  if (!secao) return;
+
+  // Um item por anexo. pagina = número do arquivo da página (1 = capa) onde o papel está colado;
+  // x, y e largura são % da página (papel quadrado de 15 × 15 cm numa página de 22 × 20 cm).
+  var ANEXOS = [
+    {
+      pagina: 27,
+      nome: 'Anexo 1: linha do tempo dos cinemas de rua de Belo Horizonte',
+      imagem: 'img/anexos/anexo-1.webp?v=1',
+      proporcao: 4016 / 1004,
+      x: 14, y: 11, largura: 68.2
+    }
+  ];
+
+  var ICONE_FECHAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>';
+  var ICONE_MAIS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15zM16 16l5 5M7.5 10.5h6M10.5 7.5v6"/></svg>';
+  var ICONE_MENOS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15zM16 16l5 5M7.5 10.5h6"/></svg>';
+
+  // ---------- Visualização em foco (uma só, reaproveitada por todos os anexos) ----------
+  var vista = document.createElement('div');
+  vista.className = 'anexo-vista';
+  vista.setAttribute('role', 'dialog');
+  vista.setAttribute('aria-modal', 'true');
+  vista.hidden = true;
+  vista.innerHTML =
+    '<div class="anexo-vista__rolagem" tabindex="-1">' +
+      '<div class="anexo-vista__papel"><img class="anexo-vista__img" alt="" draggable="false"></div>' +
+    '</div>' +
+    '<div class="anexo-vista__barra">' +
+      '<button type="button" class="anexo-vista__botao anexo-vista__zoom" aria-label="Ampliar">' + ICONE_MAIS + '</button>' +
+      '<button type="button" class="anexo-vista__botao anexo-vista__fechar" aria-label="Fechar anexo">' + ICONE_FECHAR + '</button>' +
+    '</div>';
+  secao.appendChild(vista);
+
+  var rolagem = vista.querySelector('.anexo-vista__rolagem');
+  var papel = vista.querySelector('.anexo-vista__papel');
+  var img = vista.querySelector('.anexo-vista__img');
+  var btnZoom = vista.querySelector('.anexo-vista__zoom');
+  var btnFechar = vista.querySelector('.anexo-vista__fechar');
+  var aberto = null;        // anexo aberto
+  var origem = null;        // botão que abriu (o foco volta para ele)
+  var ampliado = false;
+  var fechando = null;
+
+  function pre(anexo) {
+    if (anexo._pre) return;
+    anexo._pre = new Image();
+    anexo._pre.src = anexo.imagem;
+  }
+
+  function ajustar() {
+    if (!aberto) return;
+    var vw = vista.clientWidth, vh = vista.clientHeight;
+    var p = aberto.proporcao;
+    var fitL = Math.min(vw * 0.94, (vh - 150) * p);   // cabe inteiro na tela
+    var ampH = Math.min(vh * 0.8, 900);               // ampliado: mais alto, rola para o lado
+    var ampL = Math.max(ampH * p, fitL);
+    papel.style.width = Math.round(ampliado ? ampL : fitL) + 'px';
+    // Nas telas estreitas o anexo inteiro fica pequeno demais para ler: abre já ampliado
+    vista.classList.toggle('is-ampliado', ampliado);
+    btnZoom.innerHTML = ampliado ? ICONE_MENOS : ICONE_MAIS;
+    btnZoom.setAttribute('aria-label', ampliado ? 'Reduzir' : 'Ampliar');
+    btnZoom.setAttribute('aria-pressed', ampliado ? 'true' : 'false');
+    btnZoom.hidden = !ampliado && Math.round(fitL) >= Math.round(ampL) - 2;
+  }
+
+  function abrir(anexo, botao) {
+    if (aberto) return;
+    clearTimeout(fechando);
+    aberto = anexo;
+    origem = botao;
+    img.src = anexo.imagem;
+    img.alt = anexo.nome;
+    vista.setAttribute('aria-label', anexo.nome);
+    vista.hidden = false;
+    // Telas estreitas: o anexo inteiro ficaria miúdo, então abre ampliado
+    ampliado = (vista.clientWidth * 0.94) / anexo.proporcao < 230;
+    ajustar();
+    rolagem.scrollLeft = 0;
+    void vista.offsetWidth;                       // reinicia a animação
+    vista.classList.add('is-aberto');
+    secao.classList.add('anexo-aberto');
+    btnFechar.focus({ preventScroll: true });
+  }
+
+  function fechar() {
+    if (!aberto) return;
+    vista.classList.remove('is-aberto');
+    secao.classList.remove('anexo-aberto');
+    aberto = null;
+    var volta = origem; origem = null;
+    fechando = setTimeout(function () { vista.hidden = true; }, 380);
+    if (volta && volta.focus) volta.focus({ preventScroll: true });
+  }
+
+  btnFechar.addEventListener('click', fechar);
+  btnZoom.addEventListener('click', function () { ampliado = !ampliado; ajustar(); });
+  // Clique fora do papel fecha; clique no papel alterna ajustado/ampliado
+  vista.addEventListener('click', function (e) {
+    if (e.target.closest('.anexo-vista__barra')) return;
+    if (e.target === img && !btnZoom.hidden) { if (!arrasto.moveu) { ampliado = !ampliado; ajustar(); } return; }
+    if (e.target === img) return;
+    if (!arrasto.moveu) fechar();
+  });
+  window.addEventListener('resize', ajustar);
+
+  // Arrastar para o lado quando ampliado
+  var arrasto = { ativo: false, x: 0, ini: 0, moveu: false };
+  rolagem.addEventListener('pointerdown', function (e) {
+    arrasto.moveu = false;
+    if (!ampliado || e.button !== 0) return;
+    arrasto.ativo = true; arrasto.x = e.clientX; arrasto.ini = rolagem.scrollLeft;
+    vista.classList.add('is-arrastando');
+  });
+  window.addEventListener('pointermove', function (e) {
+    if (!arrasto.ativo) return;
+    var dx = e.clientX - arrasto.x;
+    if (Math.abs(dx) > 4) arrasto.moveu = true;
+    rolagem.scrollLeft = arrasto.ini - dx;
+  });
+  window.addEventListener('pointerup', function () {
+    if (!arrasto.ativo) return;
+    arrasto.ativo = false;
+    vista.classList.remove('is-arrastando');
+    setTimeout(function () { arrasto.moveu = false; }, 0);
+  });
+  // A roda do mouse rola o anexo para o lado (a página atrás não se mexe)
+  vista.addEventListener('wheel', function (e) {
+    e.preventDefault();
+    if (!ampliado) return;
+    rolagem.scrollLeft += Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+  }, { passive: false });
+
+  // Teclado: Esc fecha; as setas rolam o anexo e não viram as páginas da revista
+  document.addEventListener('keydown', function (e) {
+    if (!aberto) return;
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fechar(); return; }
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      e.stopImmediatePropagation();
+      if (ampliado) { e.preventDefault(); rolagem.scrollLeft += (e.key === 'ArrowRight' ? 1 : -1) * 160; }
+    }
+    if (e.key === 'Tab') {                      // foco preso nos dois botões
+      var lista = [btnZoom, btnFechar].filter(function (b) { return !b.hidden; });
+      var i = lista.indexOf(document.activeElement);
+      e.preventDefault();
+      lista[(i + (e.shiftKey ? lista.length - 1 : 1)) % lista.length].focus();
+    }
+  }, true);
+
+  // ---------- Papéis nas páginas ----------
+  function montar() {
+    var paginas = document.querySelectorAll('#livro .revista__pagina');
+    if (!paginas.length) return false;
+    ANEXOS.forEach(function (anexo) {
+      var pg = paginas[anexo.pagina - 1];
+      if (!pg) return;
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'anexo';
+      b.setAttribute('aria-haspopup', 'dialog');
+      b.setAttribute('aria-label', 'Abrir ' + anexo.nome.charAt(0).toLowerCase() + anexo.nome.slice(1));
+      b.style.left = anexo.x + '%';
+      b.style.top = anexo.y + '%';
+      b.style.width = anexo.largura + '%';
+      b.innerHTML = '<span class="anexo__folhas"></span><span class="anexo__capa"></span>';
+      b.addEventListener('pointerenter', function () { pre(anexo); });
+      b.addEventListener('focus', function () { pre(anexo); });
+      b.addEventListener('click', function () { abrir(anexo, b); });
+      pg.appendChild(b);
+    });
+    return true;
+  }
+  montar();
+
+  // Baixa a imagem grande só quando a revista aparece na tela
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (es) {
+      if (es.some(function (e) { return e.isIntersecting; })) { ANEXOS.forEach(pre); io.disconnect(); }
+    }, { rootMargin: '400px' });
+    io.observe(secao);
+  }
+})();

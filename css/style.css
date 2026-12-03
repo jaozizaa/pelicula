@@ -1019,3 +1019,123 @@ html.intro-header .topo__nav li:nth-child(5) { transition-delay: .5s; }
   text-decoration: underline;
   cursor: pointer;
 }
+
+/* ---------- Anexos colados nas páginas da revista ---------- */
+.anexo {
+  position: absolute;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.anexo__capa,
+.anexo__folhas {
+  position: absolute;
+  inset: 0;
+  transition: transform .34s cubic-bezier(.22, .8, .3, 1);
+}
+/* Capa amarela: a primeira face da sanfona, com a borda das folhas aparecendo embaixo */
+.anexo__capa {
+  background: linear-gradient(135deg, rgb(255 255 255 / .14), rgb(0 0 0 / .05)), var(--amarelo);
+  box-shadow:
+    0 1px 0 #e5a400,
+    0 2px 0 #fff6dc,
+    0 3px 0 #dcdcdc,
+    0 4px 0 #fff,
+    0 5px 0 #d2d2d2,
+    0 10px 18px rgb(0 0 0 / .3);
+}
+/* Folhas de baixo: ficam atrás da capa e aparecem quando ela sai para o lado */
+.anexo__folhas {
+  background: #fffaf0;
+  border-right: 2px solid var(--azul);
+  box-shadow: 0 3px 8px rgb(0 0 0 / .18);
+}
+@media (hover: hover) {
+  .anexo:hover .anexo__capa,
+  .anexo:focus-visible .anexo__capa { transform: translateX(7%); }
+  .anexo:hover .anexo__folhas,
+  .anexo:focus-visible .anexo__folhas { transform: translateX(15%); }
+}
+.anexo:active .anexo__capa { transform: translateX(4%); transition-duration: .1s; }
+.anexo:focus-visible { outline: 2px solid var(--creme); outline-offset: 6px; }
+
+/* Visualização em foco */
+.anexo-vista {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(255 255 255 / .4);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  opacity: 0;
+  transition: opacity .34s ease;
+}
+.anexo-vista[hidden] { display: none; }
+.anexo-vista.is-aberto { opacity: 1; }
+.anexo-vista__rolagem {
+  width: 100%;
+  max-height: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  display: flex;
+  scrollbar-width: none;
+  outline: none;
+}
+.anexo-vista__rolagem::-webkit-scrollbar { display: none; }
+.anexo-vista__papel {
+  position: relative;
+  flex: none;
+  margin: auto;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / .18), 0 24px 60px rgb(0 0 0 / .32);
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path .8s cubic-bezier(.3, .7, .2, 1);
+}
+.anexo-vista.is-aberto .anexo-vista__papel { clip-path: inset(0 0 0 0); }
+.anexo-vista__img { display: block; width: 100%; height: auto; user-select: none; cursor: zoom-in; }
+.anexo-vista.is-ampliado .anexo-vista__img { cursor: grab; }
+.anexo-vista.is-arrastando .anexo-vista__img { cursor: grabbing; }
+/* Vincos da sanfona: quatro folhas, três dobras */
+.anexo-vista__papel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, transparent calc(25% - 7px), rgb(0 0 0 / .07) 25%, transparent calc(25% + 7px)),
+    linear-gradient(90deg, transparent calc(50% - 7px), rgb(0 0 0 / .07) 50%, transparent calc(50% + 7px)),
+    linear-gradient(90deg, transparent calc(75% - 7px), rgb(0 0 0 / .07) 75%, transparent calc(75% + 7px));
+}
+.anexo-vista__barra {
+  position: absolute;
+  top: 24px;
+  right: 24px;
+  display: flex;
+  gap: 12px;
+}
+.anexo-vista__botao {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 2.5px solid var(--azul);
+  border-radius: 9px;
+  background: #fff;
+  color: var(--azul);
+  cursor: pointer;
+  transition: background-color .18s ease, transform .18s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.anexo-vista__botao[hidden] { display: none; }
+.anexo-vista__botao svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+@media (hover: hover) { .anexo-vista__botao:hover { background: var(--amarelo); } }
+.anexo-vista__botao:active { transform: scale(.94); }
+.anexo-vista__botao:focus-visible { outline: 2px solid var(--azul); outline-offset: 3px; }
+/* A revista fica desfocada atrás; os botões e o contador dela não recebem clique */
+.revista.anexo-aberto .revista__palco { pointer-events: none; }
