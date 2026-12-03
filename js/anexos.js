@@ -61,6 +61,7 @@
   var folhear = null;       // leitor do livreto (criado na primeira abertura)
   var btnZoom = vista.querySelector('.anexo-vista__zoom');
   var btnFechar = vista.querySelector('.anexo-vista__fechar');
+  var barra = vista.querySelector('.anexo-vista__barra');
   var aberto = null;        // anexo aberto
   var origem = null;        // botão que abriu (o foco volta para ele)
   var ampliado = false;
@@ -238,10 +239,11 @@
   }
 
   btnFechar.addEventListener('click', fechar);
-  btnZoom.addEventListener('click', function () { ampliado = !ampliado; ajustar(); });
+  btnZoom.addEventListener('click', function (e) { e.stopPropagation(); ampliado = !ampliado; ajustar(); });
   // Clique fora do papel fecha; clique no papel alterna ajustado/ampliado
   vista.addEventListener('click', function (e) {
-    if (e.target.closest('.anexo-vista__barra')) return;
+    var caminho = e.composedPath ? e.composedPath() : [];
+    if (caminho.indexOf(barra) > -1 || (e.target.closest && e.target.closest('.anexo-vista__barra'))) return;
     if (aberto && aberto.tipo === 'livreto') { if (e.target === vista) fechar(); return; }
     if (e.target === img && !btnZoom.hidden) { if (!arrasto.moveu) { ampliado = !ampliado; ajustar(); } return; }
     if (e.target === img) return;
@@ -271,8 +273,8 @@
   });
   // A roda do mouse rola o anexo para o lado (a página atrás não se mexe)
   vista.addEventListener('wheel', function (e) {
+    e.preventDefault();   // nunca rola a página de trás (nem com o livreto aberto)
     if (aberto && aberto.tipo === 'livreto') return;
-    e.preventDefault();
     if (!ampliado) return;
     rolagem.scrollLeft += Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
   }, { passive: false });
