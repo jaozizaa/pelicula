@@ -198,6 +198,32 @@
       folhear.flipPrev();
     }
   }
+  // Clicar nas páginas vira: metade de fora da página direita = próxima, metade de fora da esquerda = anterior
+  // (na vista de uma página só: metade direita = próxima, esquerda = anterior)
+  function zonaDoClique(e) {
+    if (!folhear) return 0;
+    var paginas = caixaLivreto.querySelectorAll('.anexo-livreto__pagina');
+    var retrato = folhear.getOrientation() === 'portrait';
+    for (var i = 0; i < paginas.length; i++) {
+      var pg = paginas[i];
+      if (pg.offsetParent === null) continue;
+      var r = pg.getBoundingClientRect();
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) continue;
+      var metade = r.left + r.width / 2;
+      if (retrato) return e.clientX > metade ? 1 : -1;
+      if (pg.classList.contains('--left')) return e.clientX < metade ? -1 : 0;
+      return e.clientX > metade ? 1 : 0;
+    }
+    return 0;
+  }
+  caixaLivreto.addEventListener('click', function (e) {
+    var z = zonaDoClique(e);
+    if (z) virarLivreto(z);
+  });
+  caixaLivreto.addEventListener('mousemove', function (e) {
+    var z = zonaDoClique(e);
+    caixaLivreto.style.cursor = z > 0 ? 'e-resize' : z < 0 ? 'w-resize' : '';
+  });
   btnAnt.addEventListener('click', function () { virarLivreto(-1); });
   btnProx.addEventListener('click', function () { virarLivreto(1); });
 
