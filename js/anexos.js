@@ -77,7 +77,7 @@
     var vw = vista.clientWidth, vh = vista.clientHeight;
     var p = aberto.proporcao;
     var fitL = Math.min(vw * 0.94, (vh - 150) * p);   // cabe inteiro na tela
-    var ampH = Math.min(vh * 0.8, 900);               // ampliado: mais alto, rola para o lado
+    var ampH = vw <= 640 ? Math.min(vh * 0.5, 360) : Math.min(vh * 0.8, 900);   // ampliado: mais alto, rola para o lado
     var ampL = Math.max(ampH * p, fitL);
     papel.style.width = Math.round(ampliado ? ampL : fitL) + 'px';
     // Nas telas estreitas o anexo inteiro fica pequeno demais para ler: abre já ampliado
@@ -105,8 +105,7 @@
     } else {
       img.src = anexo.imagem;
       img.alt = anexo.nome;
-      // Telas estreitas: o anexo inteiro ficaria miúdo, então abre ampliado
-      ampliado = (vista.clientWidth * 0.94) / anexo.proporcao < 230;
+      ampliado = false;     // abre inteiro; clicar no anexo ou no botão amplia
       ajustar();
       rolagem.scrollLeft = 0;
     }
@@ -182,10 +181,17 @@
   function virarLivreto(dir) {
     if (!folhear) return;
     if (folhear.getOrientation() === 'portrait') {
-      var alvo = folhear.getCurrentPageIndex() + dir;
-      if (alvo < 0 || alvo >= folhear.getPageCount()) return;
-      folhear.turnToPage(alvo);
-      atualizarSetas();
+      var prev = folhear.getCurrentPageIndex() + dir;
+      if (prev < 0 || prev >= folhear.getPageCount()) return;
+      // Espera a imagem decodificar: sem isso o fundo branco pisca ao trocar de página
+      var im = livroEl.querySelectorAll('img')[prev];
+      (im && im.decode ? im.decode() : Promise.resolve()).catch(function () {}).then(function () {
+        if (!folhear) return;
+        var alvo = folhear.getCurrentPageIndex() + dir;
+        if (alvo < 0 || alvo >= folhear.getPageCount()) return;
+        folhear.turnToPage(alvo);
+        atualizarSetas();
+      });
     } else if (dir > 0) {
       folhear.flipNext();
     } else {

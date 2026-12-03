@@ -83,6 +83,11 @@
 
   function atualizar(indice) {
     carregarPerto(indice);
+    // Decodifica de antemão as páginas vizinhas (virar na vista vertical é instantâneo)
+    [indice - 1, indice + 1, indice + 2].forEach(function (j) {
+      var im = paginas[j];
+      if (im && im.src && im.decode) im.decode().catch(function () {});
+    });
     var retrato = livro.getOrientation() === 'portrait';
     var atual;
     if (retrato || indice === 0 || indice === TOTAL - 1) {
@@ -103,10 +108,17 @@
   // Virar página. Na vista vertical (uma página por vez) não há animação: a página que vira sairia da tela
   function virar(dir) {
     if (livro.getOrientation() === 'portrait') {
-      var alvo = livro.getCurrentPageIndex() + dir;
-      if (alvo < 0 || alvo >= TOTAL) return;
-      livro.turnToPage(alvo);
-      atualizar(alvo);
+      var prev = livro.getCurrentPageIndex() + dir;
+      if (prev < 0 || prev >= TOTAL) return;
+      // Espera a imagem da página nova estar decodificada: sem isso o fundo branco aparece por um instante
+      var im = paginas[prev];
+      if (im.dataset.src) { im.src = im.dataset.src; delete im.dataset.src; }
+      (im.decode ? im.decode() : Promise.resolve()).catch(function () {}).then(function () {
+        var alvo = livro.getCurrentPageIndex() + dir;
+        if (alvo < 0 || alvo >= TOTAL) return;
+        livro.turnToPage(alvo);
+        atualizar(alvo);
+      });
     } else if (dir > 0) {
       livro.flipNext();
     } else {
