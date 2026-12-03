@@ -1157,7 +1157,7 @@ html.intro-header .topo__nav li:nth-child(5) { transition-delay: .5s; }
   width: 130.9%;
   height: 95.6%;
   /* a capa impressa do livreto (título Memória Gráfica); só a ponta direita aparece fora do envelope */
-  background: url("../img/anexos/livreto-2/01.jpg") center / 100% 100% no-repeat, var(--amarelo);
+  background: url("../img/anexos/livreto-2/01.webp") center / 100% 100% no-repeat, var(--amarelo);
   box-shadow: 0 6px 12px rgb(0 0 0 / .35);
   transition: transform .34s cubic-bezier(.22, .8, .3, 1);
 }

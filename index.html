@@ -24,14 +24,11 @@
   <link rel="preload" href="fonts/OrgandaMN-Bold.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="preload" href="fonts/HeitiTC-Medium.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/Helvetica.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" as="image" href="img/hero-cine-pathe-1400.jpg" imagesrcset="img/hero-cine-pathe-800.jpg 800w, img/hero-cine-pathe-1400.jpg 1400w, img/hero-cine-pathe.jpg 2000w" imagesizes="100vw" fetchpriority="high">
+  <link rel="preload" as="image" href="img/hero-cine-pathe-1400.webp" imagesrcset="img/hero-cine-pathe-800.webp 800w, img/hero-cine-pathe-1400.webp 1400w, img/hero-cine-pathe.webp 2000w" imagesizes="100vw" fetchpriority="high">
   <link rel="preload" href="img/logo.svg" as="image" type="image/svg+xml">
   <link rel="preconnect" href="https://unpkg.com" crossorigin>
-  <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
-  <!-- MapLibre GL JS (gratuito e open source) -->
-  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
-  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" defer></script>
-  <link rel="stylesheet" href="css/style.css?v=3">
+    <!-- MapLibre GL JS (gratuito e open source): carregado por js/carregar-mapa.js quando o mapa está perto da tela -->
+  <link rel="stylesheet" href="css/style.css?v=4">
   <script>
     // Abertura: roda uma vez por aba (não repete no F5). Não depende de "reduzir movimento":
         // em alguns navegadores (ex.: Zen) a preferência vem ligada sem a pessoa ter pedido
@@ -80,9 +77,9 @@
     <h1 class="so-leitor">Revista Película — cinemas de rua de Belo Horizonte</h1>
 
     <section class="hero" aria-label="Fotografias históricas de cinemas de rua de Belo Horizonte">
-      <img class="hero__slide is-active" width="2000" height="1307" fetchpriority="high" src="img/hero-cine-pathe-1400.jpg" srcset="img/hero-cine-pathe-800.jpg 800w, img/hero-cine-pathe-1400.jpg 1400w, img/hero-cine-pathe.jpg 2000w" sizes="100vw" alt="Fachada do Cine Pathé, em Belo Horizonte, com fila de pessoas na entrada para o filme Quatro Casamentos e um Funeral">
-      <img class="hero__slide hero__slide--teatro" width="2000" height="1420" loading="lazy" src="img/hero-cine-teatro-brasil-1400.jpg" srcset="img/hero-cine-teatro-brasil-800.jpg 800w, img/hero-cine-teatro-brasil-1400.jpg 1400w, img/hero-cine-teatro-brasil.jpg 2000w" sizes="100vw" alt="Fachada do Cine Teatro Brasil, com letreiro de Dick Tracy e multidão na calçada" aria-hidden="true">
-      <img class="hero__slide hero__slide--metropole" width="2000" height="1284" loading="lazy" src="img/hero-cine-metropole-1400.jpg" srcset="img/hero-cine-metropole-800.jpg 800w, img/hero-cine-metropole-1400.jpg 1400w, img/hero-cine-metropole.jpg 2000w" sizes="100vw" alt="Fachada do Cine Metrópole, com janelas em arco e letreiro luminoso" aria-hidden="true">
+      <img class="hero__slide is-active" width="2000" height="1307" fetchpriority="high" src="img/hero-cine-pathe-1400.webp" srcset="img/hero-cine-pathe-800.webp 800w, img/hero-cine-pathe-1400.webp 1400w, img/hero-cine-pathe.webp 2000w" sizes="100vw" alt="Fachada do Cine Pathé, em Belo Horizonte, com fila de pessoas na entrada para o filme Quatro Casamentos e um Funeral">
+      <img class="hero__slide hero__slide--teatro" width="2000" height="1420" data-src="img/hero-cine-teatro-brasil-1400.webp" data-srcset="img/hero-cine-teatro-brasil-800.webp 800w, img/hero-cine-teatro-brasil-1400.webp 1400w, img/hero-cine-teatro-brasil.webp 2000w" sizes="100vw" alt="Fachada do Cine Teatro Brasil, com letreiro de Dick Tracy e multidão na calçada" aria-hidden="true">
+      <img class="hero__slide hero__slide--metropole" width="2000" height="1284" data-src="img/hero-cine-metropole-1400.webp" data-srcset="img/hero-cine-metropole-800.webp 800w, img/hero-cine-metropole-1400.webp 1400w, img/hero-cine-metropole.webp 2000w" sizes="100vw" alt="Fachada do Cine Metrópole, com janelas em arco e letreiro luminoso" aria-hidden="true">
     </section>
 
     <section class="sobre" id="sobre">
@@ -231,13 +228,13 @@
   </main>
 
   <script src="js/intro.js" defer></script>
-  <script src="js/hero.js" defer></script>
+  <script src="js/hero.js?v=2" defer></script>
   <script src="https://unpkg.com/page-flip@2.0.7/dist/js/page-flip.browser.js" defer></script>
-  <script src="js/revista.js" defer></script>
-  <script src="js/anexos.js?v=2" defer></script>
+  <script src="js/revista.js?v=2" defer></script>
+  <script src="js/anexos.js?v=3" defer></script>
   <script src="js/cinemas.js" defer></script>
   <script src="js/cinemas-xx.js" defer></script>
   <script src="js/seculos.js" defer></script>
-  <script src="js/mapa.js" defer></script>
+  <script src="js/carregar-mapa.js" defer></script>
 </body>
 </html>

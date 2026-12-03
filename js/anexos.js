@@ -20,7 +20,7 @@
       pagina: 47,                // página 45 impressa (a 47ª contando a capa)
       nome: 'Anexo 2: livreto Memória Gráfica',
       paginas: 22,
-      arquivo: function (i) { return 'img/anexos/livreto-2/' + String(i + 1).padStart(2, '0') + '.jpg?v=1'; },
+      arquivo: function (i) { return 'img/anexos/livreto-2/' + String(i + 1).padStart(2, '0') + '.webp?v=2'; },
       larg: 641, alt: 910,        // proporção de cada página (A6: 7,4 × 10,5 cm)
       x: 19.9, y: 10.9, largura: 34.6, altura: 74.2
     }

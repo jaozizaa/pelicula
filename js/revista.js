@@ -1,7 +1,7 @@
 // Leitor da revista com animação de virar página (StPageFlip)
 (function () {
   var TOTAL = 72;                       // número de páginas em img/revista/
-  var PASTA = 'img/revista/pagina-';    // pagina-01.jpg, pagina-02.jpg ...
+  var PASTA = 'img/revista/pagina-';    // pagina-01.webp, pagina-02.jpg ...
   var LARG = 1100, ALT = 1001;          // proporção da página: 22 (L) × 20 (A) cm
 
   var livroEl = document.getElementById('livro');
@@ -11,7 +11,7 @@
     return;
   }
 
-  function arquivo(i) { return PASTA + String(i + 1).padStart(2, '0') + '.jpg?v=2'; }
+  function arquivo(i) { return PASTA + String(i + 1).padStart(2, '0') + '.webp?v=3'; }
 
   // Cria as páginas (as imagens só carregam quando estão perto da página atual)
   var paginas = [];

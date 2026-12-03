@@ -3,6 +3,16 @@
   var INTERVALO = 5000; // ms entre trocas — ajuste aqui
   var slides = document.querySelectorAll('.hero__slide');
   if (slides.length < 2) return;
+
+  // As fotos 2 e 3 só são baixadas depois da página carregar (a primeira já veio no preload)
+  function carregarRestantes() {
+    slides.forEach(function (sl) {
+      if (sl.dataset.srcset) { sl.srcset = sl.dataset.srcset; sl.removeAttribute('data-srcset'); }
+      if (sl.dataset.src) { sl.src = sl.dataset.src; sl.removeAttribute('data-src'); }
+    });
+  }
+  if (document.readyState === 'complete') setTimeout(carregarRestantes, 800);
+  else window.addEventListener('load', function () { setTimeout(carregarRestantes, 800); }, { once: true });
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
   var atual = 0;
