@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://revistapelicula.online/sitemap.xml
